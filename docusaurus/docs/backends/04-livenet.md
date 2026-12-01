@@ -120,15 +120,16 @@ ODRA_CASPER_LIVENET_CHAIN_NAME=<chain_name>
 |---|---|---|---|
 | nctl (local, Docker) | `casper-net-1` | `http://localhost:11101` | `http://localhost:18101/events` |
 | Testnet, public node | `casper-test` | `https://node.testnet.casper.network` | `https://node.testnet.casper.network/events` |
-| Testnet, CSPR.cloud | `casper-test` | `https://node.testnet.cspr.cloud` | `https://node.testnet.cspr.cloud/events` |
+| Testnet, CSPR.cloud | `casper-test` | `https://node.testnet.cspr.cloud` | `https://node-sse.testnet.cspr.cloud/events` |
 | Mainnet, public node | `casper` | `https://node.mainnet.casper.network` | `https://node.mainnet.casper.network/events` |
-| Mainnet, CSPR.cloud | `casper` | `https://node.cspr.cloud` | `https://node.cspr.cloud/events` |
+| Mainnet, CSPR.cloud | `casper` | `https://node.cspr.cloud` | `https://node-sse.cspr.cloud/events` |
 | Your own node or a peer | as above | `http://<node-ip>:7777` | `http://<node-ip>:9999/events` |
 
 - The public nodes are run by the Casper Association and need no registration.
 - [CSPR.cloud](https://cspr.cloud) provides mainnet and testnet nodes on demand; it needs
   `CSPR_CLOUD_AUTH_TOKEN`, free at [console.cspr.build](https://console.cspr.build). Odra sends
-  it as the `authorization` header of the RPC calls and of the event stream.
+  it as the `authorization` header of the RPC calls and of the event stream. Its event stream is on
+  its own host, `node-sse.`; `https://node.cspr.cloud/events` does not exist.
 - A node serves RPC on port `7777` and its event stream on port `9999` by default; the peers of
   a network are listed by the `info_get_peers` RPC call of any node.
 

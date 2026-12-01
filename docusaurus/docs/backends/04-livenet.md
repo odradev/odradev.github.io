@@ -129,7 +129,7 @@ ODRA_CASPER_LIVENET_CHAIN_NAME=<chain_name>
 - [CSPR.cloud](https://cspr.cloud) provides mainnet and testnet nodes on demand; it needs
   `CSPR_CLOUD_AUTH_TOKEN`, free at [console.cspr.build](https://console.cspr.build). Odra sends
   it as the `authorization` header of the RPC calls and of the event stream. Its event stream is on
-  its own host, `node-sse.`; `https://node.cspr.cloud/events` does not exist.
+  its own host, `node-sse.`; `https://node.testnet.cspr.cloud/events` answers 404.
 - A node serves RPC on port `7777` and its event stream on port `9999` by default; the peers of
   a network are listed by the `info_get_peers` RPC call of any node.
 

@@ -62,8 +62,8 @@ Odra projects keep their binaries in `bin/` at the project root, not in `src/bin
 
 ### Environment setup
 
-Next, we need to provide Odra with some information - the network address, our private
-key and the name of the chain we want to use. Optionally, we can add multiple private keys to use
+Next, we need to provide Odra with some information - the node's RPC address, its events URL, our
+private key and the name of the chain we want to use. Optionally, we can add multiple private keys to use
 more than one account in our tests. Those values are passed using environment variables. We can use .env
 file to store them - let's take a look at an example .env file, created from the [.env.sample] file from the examples folder:
 
@@ -74,38 +74,34 @@ file to store them - let's take a look at an example .env file, created from the
 # ODRA_CASPER_LIVENET_ENV=casper-test cargo run --bin livenet_tests --features livenet
 # This will load integration.env file first, and then fill the missing values with the values from casper-test.env.
 
-# Path to the secret key of the account that will be used to deploy the contracts.
+# Required. Path to the secret key of the account that will be used to deploy the contracts.
 # If you are using the nctl, you can use the following command to extract the secret key from the container:
 #    docker exec mynctl /bin/bash -c "cat /home/casper/casper-nctl/assets/net-1/users/user-1/secret_key.pem" > examples/.node-keys/secret_key.pem
 #   docker exec mynctl /bin/bash -c "cat  /home/casper/casper-nctl/assets/net-1/users/user-2/secret_key.pem" > examples/.node-keys/secret_key_1.pem
 ODRA_CASPER_LIVENET_SECRET_KEY_PATH=<path to secret_key.pem>
 
-# RPC address of the node that will be used to deploy the contracts.
-# For CSPR.cloud, you can use the following addresses:
-# - https://node.cspr.cloud
-# - https://node.testnet.cspr.cloud
-# For nctl, default is:
+# Required. RPC address of the node that will be used to deploy the contracts.
+# See "Node and events addresses" below. For nctl, default is:
 # - http://localhost:11101
 ODRA_CASPER_LIVENET_NODE_ADDRESS=<node address>
 
-# Events url
-# For CSPR.cloud, you can use the following addresses:
-# - https://node.cspr.cloud/events
-# For nctl, default is:
+# Required. The node's event stream, where Odra waits for the result of each transaction.
+# See "Node and events addresses" below. For nctl, default is:
 # - http://localhost:18101/events
 ODRA_CASPER_LIVENET_EVENTS_URL=<events url>
 
-# Chain name of the network. The mainnet is "casper" and test net is "casper-test".
+# Required. Chain name of the network. The mainnet is "casper" and test net is "casper-test".
 # The integration network uses the "integration-test" chain name.
 # For nctl default is "casper-net-1"
- ODRA_CASPER_LIVENET_CHAIN_NAME=<chain_name>
+ODRA_CASPER_LIVENET_CHAIN_NAME=<chain_name>
 
 # Optionally, paths to the secret keys of the additional acccounts. Main secret key will be 0th account.
 # The following will work for nctl if you used the command above to extract the secret keys:
 # ODRA_CASPER_LIVENET_KEY_1=./keys/secret_key_1.pem
 #ODRA_CASPER_LIVENET_KEY_1=<path to secret_key_1.pem>
 
-# If using CSPR.cloud, you can set the auth token here.
+# Required with CSPR.cloud nodes, which answer "401 authorization is not provided" without it.
+# A free token: https://console.cspr.build
 # CSPR_CLOUD_AUTH_TOKEN=
 
 # Optionally, you can set the TTL for the deploys. Default is 5 minutes.
@@ -118,9 +114,30 @@ ODRA_CASPER_LIVENET_EVENTS_URL=<events url>
 # ODRA_CASPER_LIVENET_STATE_ROOT_HASH=
 ```
 
-:::note
-CSPR.cloud is a service that provides mainnet and testnet Casper nodes on demand.
-:::
+#### Node and events addresses
+
+| Network | `CHAIN_NAME` | `NODE_ADDRESS` | `EVENTS_URL` |
+|---|---|---|---|
+| nctl (local, Docker) | `casper-net-1` | `http://localhost:11101` | `http://localhost:18101/events` |
+| Testnet, public node | `casper-test` | `https://node.testnet.casper.network` | `https://node.testnet.casper.network/events` |
+| Testnet, CSPR.cloud | `casper-test` | `https://node.testnet.cspr.cloud` | `https://node-sse.testnet.cspr.cloud/events` |
+| Mainnet, public node | `casper` | `https://node.mainnet.casper.network` | `https://node.mainnet.casper.network/events` |
+| Mainnet, CSPR.cloud | `casper` | `https://node.cspr.cloud` | `https://node-sse.cspr.cloud/events` |
+| Your own node or a peer | as above | `http://<node-ip>:7777` | `http://<node-ip>:9999/events` |
+
+- The public nodes are run by the Casper Association and need no registration.
+- [CSPR.cloud](https://cspr.cloud) provides mainnet and testnet nodes on demand; it needs
+  `CSPR_CLOUD_AUTH_TOKEN`, free at [console.cspr.build](https://console.cspr.build). Odra sends
+  it as the `authorization` header of the RPC calls and of the event stream. Its event stream is on
+  its own host, `node-sse.`; `https://node.testnet.cspr.cloud/events` answers 404.
+- A node serves RPC on port `7777` and its event stream on port `9999` by default; the peers of
+  a network are listed by the `info_get_peers` RPC call of any node.
+
+The events URL is the node's event stream (Server-Sent Events). Odra opens it before it sends a
+transaction and reads the transaction's result from it, so it is required even if you only deploy.
+If the stream cannot be opened (a wrong or unreachable URL), or does not open within 30 seconds,
+the call fails at once with `Error connecting to event stream: ...` (or
+`Timeout connecting to event stream.`) and the transaction is not sent.
 
 With the proper value in place, we can write our tests or deploy scenarios. The smallest possible
 program deploys a contract and calls it - the code below is that program. (In the Odra repository
@@ -263,7 +280,9 @@ recovered from.
 
 ### Handling a missing configuration
 
-`odra_casper_livenet_env::env()` panics if any of the required variables is missing or if the
+`odra_casper_livenet_env::env()` panics if any of the required variables
+(`ODRA_CASPER_LIVENET_SECRET_KEY_PATH`, `ODRA_CASPER_LIVENET_NODE_ADDRESS`,
+`ODRA_CASPER_LIVENET_EVENTS_URL`, `ODRA_CASPER_LIVENET_CHAIN_NAME`) is missing or if the
 secret key cannot be loaded. If you would rather handle this yourself - for example to prompt
 the user for the missing value, as the [Odra CLI](../tutorials/odra-cli.md) does - use
 `env_safe()`, which returns a `Result<HostEnv, LivenetError>` instead:

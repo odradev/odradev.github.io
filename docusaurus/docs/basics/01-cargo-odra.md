@@ -181,6 +181,20 @@ resources/casper_contract_schemas/flipper_schema.json
 
 Like with the `build` command, you can use the `-c` option to generate a schema for a specific contract.
 
+## Multisig accounts
+
+`cargo odra account` reads and changes a Casper account's associated keys and thresholds, and
+`cargo odra tx` lets the other keys of a multisig account sign, check and send a transaction:
+
+```bash
+cargo odra account info
+cargo odra account configure --set-key <key>:1 --deployment 2 --key-management 2
+cargo odra tx sign <hash|file>
+```
+
+They work outside an Odra project too. The [Multisig accounts](../advanced/11-multisig.md) guide
+walks through them.
+
 ## Other commands
 
 A few smaller commands round out the tool:

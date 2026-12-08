@@ -985,6 +985,14 @@ account-hash-a2b3...a2b3 -> account-hash-5e37...7364
 
 Like every other CSPR amount in the CLI, `--amount` accepts a plain number of motes or a CSPR amount such as `"10.5 cspr"`.
 
+### Multisig accounts
+
+With `ODRA_CASPER_LIVENET_ACCOUNT` set to a multisig account, the CLI sends on behalf of that
+account, signed by the loaded keys. When they do not weigh enough, the transaction waits for the
+other keys' signatures on CSPR.cloud or in a file (`--offline <dir>`), one transaction per command,
+and scenarios declare `ScenarioMetadata::SINGLE_TX`. The [Multisig accounts](../advanced/11-multisig.md)
+guide explains it.
+
 ### Completions command
 
 The `completions` command writes a shell completion script for the whole generated command tree - including your contracts, their entry points and your scenarios - to stdout.

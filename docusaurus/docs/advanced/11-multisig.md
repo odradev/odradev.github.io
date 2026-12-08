@@ -356,13 +356,22 @@ loaded key: `ODRA_CASPER_LIVENET_SECRET_KEY_PATH` and the `ODRA_CASPER_LIVENET_K
   the transaction right away.
 - If they do not, the transaction goes to the other signers through a **signing transport**, set
   with `ODRA_CASPER_LIVENET_SIGNING_TRANSPORT`:
-  - `cspr-cloud` (the CLI's default): an awaiting transaction on CSPR.cloud, as above (needs
-    `CSPR_CLOUD_AUTH_TOKEN`, on `casper-test` or `casper`);
-  - `offline:<dir>`: the transaction file in `<dir>`, as above. The global `--offline <dir>` flag
-    of the CLI sets it for one command;
+  - `cspr-cloud` (the CLI's default): an awaiting transaction on CSPR.cloud, as above. It needs
+    `CSPR_CLOUD_AUTH_TOKEN` and works **only on `casper-test` and `casper`**, the networks
+    CSPR.cloud serves;
+  - `offline:<dir>`: the transaction file in `<dir>`, as above. It works on every network. The
+    global `--offline <dir>` flag of the CLI sets it for one command;
   - `none`: refuse to send and say how many signatures are missing.
 
-`config` shows both:
+On NCTL or any other local network, the default `cspr-cloud` can never work: set
+`offline:<dir>` there (or pass `--offline <dir>`). The examples below run on NCTL, so they use
+files:
+
+```bash
+export ODRA_CASPER_LIVENET_SIGNING_TRANSPORT=offline:txs
+```
+
+`config` shows the account and the transport:
 
 ```bash
 cargo run --bin odra_cli -- config
@@ -375,16 +384,15 @@ cargo run --bin odra_cli -- config
 💁  INFO :   Events URL: http://localhost:18101/events
 💁  INFO :   Secret key path: ./keys/user-1.pem
 💁  INFO :   Account: account-hash-d6b22d779c284b0388513ea7ea538e77e5b7febdcef3a00a4894439df3d0c3b1
-💁  INFO :   Signing transport: cspr-cloud
+💁  INFO :   Signing transport: offline:txs
 💁  INFO : Caller address:  account-hash-d6b22d779c284b0388513ea7ea538e77e5b7febdcef3a00a4894439df3d0c3b1
 💁  INFO : Contracts file:  resources/casper-net-1-contracts.toml
 ```
 
-A contract call from a 2-of-2 account, with only `user-1` loaded and the transaction passed as a
-file:
+A contract call from a 2-of-2 account, with only `user-1` loaded:
 
 ```bash
-cargo run --bin odra_cli -- --offline txs contract BalanceBook deposit --amount 10
+cargo run --bin odra_cli -- contract BalanceBook deposit --amount 10
 ```
 
 ```
@@ -403,10 +411,11 @@ reading the result when there is one:
 💁  INFO : Call executed successfully, but no result was returned.
 ```
 
-Through CSPR.cloud, the other signers run `cargo odra tx sign <hash>` instead, and CSPR.cloud sends
-the transaction when they reach `deployment`.
+On `casper-test` or `casper` with `cspr-cloud`, the other signers run `cargo odra tx sign <hash>`
+instead, and CSPR.cloud sends the transaction when they reach `deployment`.
 
-Without a transport that works, the CLI stops before sending anything:
+Without a transport that works, the CLI stops before sending anything. Here the default
+`cspr-cloud` had no token:
 
 ```
 🤦  ERROR : Calling BalanceBook::deposit failed with: The loaded keys weigh 1 of the 2 that account account-hash-d6b22d779c284b0388513ea7ea538e77e5b7febdcef3a00a4894439df3d0c3b1 needs to send a transaction, so it must wait for the other signatures, but the signing transport is not available: CSPR.cloud needs an access token in CSPR_CLOUD_AUTH_TOKEN. Without one, write the transaction to a file: ODRA_CASPER_LIVENET_SIGNING_TRANSPORT=offline:<dir> (odra-cli --offline <dir>).

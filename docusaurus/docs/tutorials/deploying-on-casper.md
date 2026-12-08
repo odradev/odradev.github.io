@@ -192,25 +192,18 @@ Finally, add the `.env` file with the following content:
 ODRA_CASPER_LIVENET_SECRET_KEY_PATH=folder_with_your_secret_key/secret_key.pem
 
 # RPC address of the node that will be used to deploy the contracts.
-# For CSPR.cloud, you can use the following addresses:
-# - https://node.cspr.cloud
-# - https://node.testnet.cspr.cloud
-# For nctl, default is:
-# - http://localhost:11101
-ODRA_CASPER_LIVENET_NODE_ADDRESS=<node_address>
+# The public testnet node of the Casper Association, no registration needed:
+ODRA_CASPER_LIVENET_NODE_ADDRESS=https://node.testnet.casper.network
+
+# The node's event stream, where Odra waits for the result of each transaction. Required.
+ODRA_CASPER_LIVENET_EVENTS_URL=https://node.testnet.casper.network/events
 
 # Chain name of the network. The mainnet is "casper" and test net is "casper-test".
-# The integration network uses the "integration-test" chain name.
-# For nctl default is "casper-net-1"
-ODRA_CASPER_LIVENET_CHAIN_NAME=<chain_name>
-
-# Events url
-# For CSPR.cloud, you can use the following addresses:
-# - https://node.cspr.cloud/events
-# For nctl, default is:
-# - http://localhost:18101/events
-ODRA_CASPER_LIVENET_EVENTS_URL=<events url>
+ODRA_CASPER_LIVENET_CHAIN_NAME=casper-test
 ```
+
+All four variables are required. For CSPR.cloud, a local nctl network, mainnet or a node of your
+own, see [Node and events addresses](../backends/04-livenet.md#node-and-events-addresses).
 
 Of course, you need to replace the secret key's path
 with the path to the secret key file you downloaded from the Casper Wallet.

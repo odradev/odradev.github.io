@@ -356,16 +356,17 @@ loaded key: `ODRA_CASPER_LIVENET_SECRET_KEY_PATH` and the `ODRA_CASPER_LIVENET_K
   the transaction right away.
 - If they do not, the transaction goes to the other signers through a **signing transport**, set
   with `ODRA_CASPER_LIVENET_SIGNING_TRANSPORT`:
-  - `cspr-cloud` (the CLI's default): an awaiting transaction on CSPR.cloud, as above. It needs
-    `CSPR_CLOUD_AUTH_TOKEN` and works **only on `casper-test` and `casper`**, the networks
-    CSPR.cloud serves;
+  - `cspr-cloud` (the CLI's default on `casper-test` and `casper`): an awaiting transaction on
+    CSPR.cloud, as above. It needs `CSPR_CLOUD_AUTH_TOKEN` and works **only on `casper-test` and
+    `casper`**, the networks CSPR.cloud serves;
   - `offline:<dir>`: the transaction file in `<dir>`, as above. It works on every network. The
     global `--offline <dir>` flag of the CLI sets it for one command;
-  - `none`: refuse to send and say how many signatures are missing.
+  - `none` (the CLI's default on any other chain): refuse to send and say how much weight is
+    missing.
 
-On NCTL or any other local network, the default `cspr-cloud` can never work: set
-`offline:<dir>` there (or pass `--offline <dir>`). The examples below run on NCTL, so they use
-files:
+On NCTL or any other local network CSPR.cloud can never work, so the CLI defaults to `none` there:
+set `offline:<dir>` (or pass `--offline <dir>`). If you set `cspr-cloud` on such a chain anyway,
+`config` warns about it. The examples below run on NCTL, so they use files:
 
 ```bash
 export ODRA_CASPER_LIVENET_SIGNING_TRANSPORT=offline:txs
@@ -402,7 +403,14 @@ cargo run --bin odra_cli -- contract BalanceBook deposit --amount 10
 💁  INFO : Waiting until the node executes it (at most 2h, until it expires).
 ```
 
-The CLI keeps waiting. `user-2` signs and sends the file with `cargo odra tx sign` and
+The CLI keeps waiting, watching the events stream (`ODRA_CASPER_LIVENET_EVENTS_URL`) for the
+transaction. The stream has to come from the node's network: the CLI compares the first block of
+the stream with the node's block at that height. A stream from another network (a mainnet events
+URL next to a testnet node, for example) stops the wait right away, with an error that names both
+URLs, instead of waiting until the transaction expires. The transaction was already sent, so check
+it on the node before you send it again.
+
+`user-2` signs and sends the file with `cargo odra tx sign` and
 `cargo odra tx send`, exactly as for an account change, and the CLI goes on as after any call,
 reading the result when there is one:
 
@@ -414,8 +422,9 @@ reading the result when there is one:
 On `casper-test` or `casper` with `cspr-cloud`, the other signers run `cargo odra tx sign <hash>`
 instead, and CSPR.cloud sends the transaction when they reach `deployment`.
 
-Without a transport that works, the CLI stops before sending anything. Here the default
-`cspr-cloud` had no token:
+Without a transport that works, the CLI stops before sending anything. On NCTL with no transport
+set (`none`), the error says how much weight is missing and points to `--offline <dir>`. On
+`casper-test` or `casper`, the default `cspr-cloud` needs a token; here it had none:
 
 ```
 🤦  ERROR : Calling BalanceBook::deposit failed with: The loaded keys weigh 1 of the 2 that account account-hash-d6b22d779c284b0388513ea7ea538e77e5b7febdcef3a00a4894439df3d0c3b1 needs to send a transaction, so it must wait for the other signatures, but the signing transport is not available: CSPR.cloud needs an access token in CSPR_CLOUD_AUTH_TOKEN. Without one, write the transaction to a file: ODRA_CASPER_LIVENET_SIGNING_TRANSPORT=offline:<dir> (odra-cli --offline <dir>).

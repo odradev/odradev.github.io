@@ -45,6 +45,7 @@
 - [Delegating CSPR to Validators](https://odra.dev/docs/advanced/delegating-cspr)
 - [Factory](https://odra.dev/docs/advanced/factory)
 - [Wasm-Client](https://odra.dev/docs/advanced/wasm-client)
+- [Multisig accounts](https://odra.dev/docs/advanced/multisig)
 
 ## Backends
 
@@ -92,6 +93,7 @@
 - [Migration guide to v2.1.0 from 2.0.*](https://odra.dev/docs/migrations/to-2.1.0)
 - [Migration guide to v2.10.0 from 2.9](https://odra.dev/docs/migrations/to-2.10.0)
 - [Migration guide to v2.11.0 from 2.10](https://odra.dev/docs/migrations/to-2.11.0)
+- [Migration guide to v2.12.0 from 2.11](https://odra.dev/docs/migrations/to-2.12.0)
 - [Migration guide to v2.6.0 from 2.*](https://odra.dev/docs/migrations/to-2.6.0)
 - [Migration guide to v3.0.0 from 2.*](https://odra.dev/docs/migrations/to-3.0.0)
 

@@ -1,4 +1,12 @@
 // plugins/llms-txt/index.js
+//
+// Generates /llms.txt (https://llmstxt.org) on every build: a title, a summary and key facts from
+// `introFile`, then one section per docs category with a link and a one-line description of every
+// page, then the hand-written `extraSections`.
+//
+// The pages are read from the docs version served at /docs/ (the `lastVersion` of the docs preset,
+// or the newest entry of versions.json), so every link points at a page of that version, in the
+// order of the sidebar.
 const path = require('path');
 const fs = require('fs');
 
@@ -17,9 +25,28 @@ function findFiles(dir, extensions, results = []) {
   return results;
 }
 
+// Numeric prefix of a file or directory name: "12-native-token.md" → 12
+function numberPrefix(segment) {
+  const match = segment.match(/^(\d+)-/);
+  return match ? Number(match[1]) : undefined;
+}
+
 // Strip leading numeric prefix: "12-native-token.md" → "native-token"
 function stripPrefix(segment) {
   return segment.replace(/^\d+-/, '');
+}
+
+// Top-level `key: value` pairs of the front matter, and the content after it
+function parseFrontMatter(content) {
+  const match = content.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n?/);
+  if (!match) return { data: {}, body: content };
+  const data = {};
+  for (const line of match[1].split(/\r?\n/)) {
+    const pair = line.match(/^([A-Za-z_][\w-]*):\s*(.*?)\s*$/);
+    if (!pair) continue;
+    data[pair[1]] = pair[2].replace(/^(['"])(.*)\1$/, '$2');
+  }
+  return { data, body: content.slice(match[0].length) };
 }
 
 // Read _category_.json from a directory, returns { label, position, description } or null
@@ -38,25 +65,70 @@ function readCategory(dir) {
   }
 }
 
-// Build a link line for a single markdown file
-function buildLink(file, docsDir, siteUrl) {
-  const relative = path.relative(docsDir, file);
-  const urlPath = relative
-    .replace(/\\/g, '/')
-    .replace(/\.mdx?$/, '')
-    .replace(/\/index$/, '')
-    .split('/')
-    .map(stripPrefix)
-    .join('/');
+// The docs version served at /docs/ and the directory its pages are read from
+function resolveDocs(context, options) {
+  if (options.docsDir) {
+    return { version: options.version, docsDir: path.join(context.siteDir, options.docsDir) };
+  }
+  const classic = (context.siteConfig.presets || []).find(
+    (preset) => Array.isArray(preset) && preset[0] === 'classic'
+  );
+  let version = classic?.[1]?.docs?.lastVersion;
+  const versionsFile = path.join(context.siteDir, 'versions.json');
+  if (!version && fs.existsSync(versionsFile)) {
+    version = JSON.parse(fs.readFileSync(versionsFile, 'utf8'))[0];
+  }
+  if (!version || version === 'current') {
+    return { version: undefined, docsDir: path.join(context.siteDir, 'docs') };
+  }
+  return { version, docsDir: path.join(context.siteDir, 'versioned_docs', `version-${version}`) };
+}
 
-  const fullUrl = `${siteUrl}/docs/${urlPath}`;
+// Title, URL, description and sidebar position of one page
+function readPage(file, docsDir, siteUrl) {
+  const { data, body } = parseFrontMatter(fs.readFileSync(file, 'utf8'));
+  const relative = path.relative(docsDir, file).replace(/\\/g, '/');
+  const segments = relative.replace(/\.mdx?$/, '').split('/').map(stripPrefix);
+  if (segments[segments.length - 1] === 'index') segments.pop();
 
-  const content = fs.readFileSync(file, 'utf8');
-  const frontmatterTitle = content.match(/^title:\s*['"]?(.+?)['"]?\s*$/m);
-  const headingTitle = content.match(/^#\s+(.+)$/m);
-  const pageTitle = frontmatterTitle?.[1] ?? headingTitle?.[1] ?? urlPath;
+  // A `slug` replaces the URL: an absolute one ("/") from the docs root, a relative one
+  // ("odra-solidity") the last segment.
+  let urlPath;
+  if (data.slug?.startsWith('/')) {
+    urlPath = data.slug.replace(/^\/+|\/+$/g, '');
+  } else {
+    if (data.slug) segments[segments.length - 1] = data.slug;
+    urlPath = segments.join('/');
+  }
 
-  return `- [${pageTitle}](${fullUrl})`;
+  const heading = body.match(/^#\s+(.+?)\s*$/m)?.[1];
+  const title = data.title || heading || data.sidebar_label || urlPath;
+  const fileName = path.basename(file);
+  const position =
+    data.sidebar_position !== undefined ? Number(data.sidebar_position) : numberPrefix(fileName);
+
+  return {
+    title,
+    url: urlPath ? `${siteUrl}/docs/${urlPath}` : `${siteUrl}/docs/`,
+    description: data.description || '',
+    position: Number.isFinite(position) ? position : Infinity,
+    fileName,
+  };
+}
+
+// Sidebar order: by position, pages without one last, ties by file name
+function bySidebarOrder(a, b) {
+  if (a.position !== b.position) return a.position < b.position ? -1 : 1;
+  return a.fileName.localeCompare(b.fileName);
+}
+
+// "- [title](url): description" (llms.txt list item), without a description that only repeats
+// the title
+function formatPage(page) {
+  const description = page.description.trim().replace(/\.$/, '');
+  const repeatsTitle =
+    !description || page.title.toLowerCase().startsWith(description.toLowerCase());
+  return `- [${page.title}](${page.url})${repeatsTitle ? '' : `: ${description}`}`;
 }
 
 module.exports = function llmsTxtPlugin(context, options) {
@@ -64,14 +136,15 @@ module.exports = function llmsTxtPlugin(context, options) {
     name: 'llms-txt-plugin',
     async postBuild({ siteConfig, outDir }) {
       const { title, url, tagline } = siteConfig;
-      const docsDir = path.join(context.siteDir, options.docsDir || 'docs');
+      const { version, docsDir } = resolveDocs(context, options);
 
-      console.log(`Generating llms.txt for ${title} at ${url}`);
+      console.log(`Generating llms.txt for ${title} at ${url} from ${path.relative(context.siteDir, docsDir)}`);
 
       // Collect top-level files (not inside a subdirectory)
-      const topLevelFiles = findFiles(docsDir, ['.md', '.mdx']).filter(
-        (f) => path.dirname(f) === docsDir
-      );
+      const topLevelPages = findFiles(docsDir, ['.md', '.mdx'])
+        .filter((f) => path.dirname(f) === docsDir)
+        .map((f) => readPage(f, docsDir, url))
+        .sort(bySidebarOrder);
 
       // Collect sections from subdirectories
       const sections = [];
@@ -79,28 +152,41 @@ module.exports = function llmsTxtPlugin(context, options) {
         if (!entry.isDirectory() || entry.name.startsWith('_')) continue;
         const subDir = path.join(docsDir, entry.name);
         const category = readCategory(subDir);
-        const files = findFiles(subDir, ['.md', '.mdx']);
-        if (files.length === 0) continue;
+        const pages = findFiles(subDir, ['.md', '.mdx'])
+          .map((f) => readPage(f, docsDir, url))
+          .sort(bySidebarOrder);
+        if (pages.length === 0) continue;
 
         sections.push({
           label: category?.label || entry.name,
           position: category?.position ?? 999,
           description: category?.description || '',
-          files,
+          pages,
         });
       }
 
       // Sort sections by position
       sections.sort((a, b) => a.position - b.position);
 
-      // Build output
-      let output = `# ${title}\n\n> ${tagline || ''}\n`;
+      // Title, then the summary and key facts of `introFile` (or the tagline)
+      let output = `# ${title}\n\n`;
+      if (options.introFile) {
+        const intro = fs.readFileSync(path.join(context.siteDir, options.introFile), 'utf8').trim();
+        if (version && !intro.includes(version)) {
+          console.warn(
+            `[llms-txt] ${options.introFile} does not mention docs version ${version}: update its summary and key facts.`
+          );
+        }
+        output += `${intro}\n`;
+      } else {
+        output += `> ${tagline || ''}\n`;
+      }
 
-      // Top-level files (if any)
-      if (topLevelFiles.length > 0) {
-        output += '\n';
-        for (const file of topLevelFiles) {
-          output += buildLink(file, docsDir, url) + '\n';
+      // Top-level files (if any), in a section of their own
+      if (topLevelPages.length > 0) {
+        output += `\n## ${options.topLevelLabel || 'Overview'}\n\n`;
+        for (const page of topLevelPages) {
+          output += formatPage(page) + '\n';
         }
       }
 
@@ -111,8 +197,8 @@ module.exports = function llmsTxtPlugin(context, options) {
           output += `\n> ${section.description}\n`;
         }
         output += '\n';
-        for (const file of section.files) {
-          output += buildLink(file, docsDir, url) + '\n';
+        for (const page of section.pages) {
+          output += formatPage(page) + '\n';
         }
       }
 
@@ -125,7 +211,7 @@ module.exports = function llmsTxtPlugin(context, options) {
         }
         output += '\n';
         for (const link of section.links) {
-          output += `- [${link.title}](${link.url})${link.note ? ` — ${link.note}` : ''}\n`;
+          output += `- [${link.title}](${link.url})${link.note ? `: ${link.note}` : ''}\n`;
         }
       }
 
@@ -136,8 +222,8 @@ module.exports = function llmsTxtPlugin(context, options) {
       fs.writeFileSync(path.join(staticDir, outputFileName), output);
       fs.writeFileSync(path.join(outDir, outputFileName), output);
 
-      const totalFiles = topLevelFiles.length + sections.reduce((sum, s) => sum + s.files.length, 0);
-      console.log(`✅ ${outputFileName} generated in static/ with ${totalFiles} pages in ${sections.length} sections`);
+      const totalPages = topLevelPages.length + sections.reduce((sum, s) => sum + s.pages.length, 0);
+      console.log(`✅ ${outputFileName} generated in static/ with ${totalPages} pages in ${sections.length} sections`);
     },
   };
 };

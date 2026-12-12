@@ -1,5 +1,6 @@
 ---
 sidebar_position: 12
+description: "Tutorial: a command-line client for your contracts with odra-cli: deploy scripts, scenarios, calls, upgrades, storage reads, multisig, amount notation"
 ---
 
 # Odra CLI

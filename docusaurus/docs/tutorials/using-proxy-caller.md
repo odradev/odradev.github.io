@@ -1,5 +1,6 @@
 ---
 sidebar_position: 8
+description: "Tutorial: calling a payable entry point with CSPR through the proxy_caller session wasm"
 ---
 
 import Tabs from '@theme/Tabs';

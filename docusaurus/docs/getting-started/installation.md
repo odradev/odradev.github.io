@@ -1,5 +1,6 @@
 ---
 sidebar_position: 1
+description: "Prerequisites, installing cargo-odra, creating and testing a first project, and the Claude Code plugin"
 ---
 
 # Installation

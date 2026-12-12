@@ -37,7 +37,9 @@ const config = {
         [
             require.resolve('./plugins/llms-txt/index.js'),
             {
-                docsDir: 'docs',
+                // Pages are read from the version served at /docs/ (`lastVersion` below).
+                // The summary and key facts: update them with every new docs version.
+                introFile: 'plugins/llms-txt/intro.md',
                 outputFile: 'llms.txt',
                 extraSections: [
                     {
@@ -47,7 +49,12 @@ const config = {
                             {
                                 title: 'Odra framework',
                                 url: 'https://github.com/odradev/odra',
-                                note: 'source of the framework, project templates and examples',
+                                note: 'source of the framework, project templates (`templates/`) and examples (`examples/`)',
+                            },
+                            {
+                                title: 'Odra CHANGELOG',
+                                url: 'https://github.com/odradev/odra/blob/HEAD/CHANGELOG.md',
+                                note: 'what changed in each release; breaking entries start with "Can break a build"',
                             },
                             {
                                 title: 'Cargo Odra',
@@ -60,14 +67,19 @@ const config = {
                                 note: 'generated Rust documentation',
                             },
                             {
+                                title: 'odra-storage-reader',
+                                url: 'https://github.com/odradev/odra/tree/HEAD/odra-storage-reader',
+                                note: 'wasm library that reads the storage of a deployed Odra contract from a frontend, using its schema file; built with `wasm-pack` from the crate on crates.io',
+                            },
+                            {
                                 title: 'Odra Claude Code plugin',
                                 url: 'https://github.com/odradev/odradev-plugins',
-                                note: 'skills for agentic Odra development, `/plugin marketplace add odradev/odradev-plugins`',
+                                note: 'skills for agentic Odra development, `/plugin marketplace add odradev/odradev-plugins` then `/plugin install odra-plugin@odradev-plugins`',
                             },
                             {
                                 title: 'Documentation source',
                                 url: 'https://github.com/odradev/odradev.github.io',
-                                note: 'the repository this file is generated from',
+                                note: 'the repository this file is generated from (`docusaurus/plugins/llms-txt/`)',
                             },
                         ],
                     },

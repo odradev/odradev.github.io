@@ -1,3 +1,7 @@
+---
+description: "How module state maps onto Casper named keys and the state dictionary"
+---
+
 # Storage Layout
 
 Odra's innovative modular design necessitates a unique storage layout. This

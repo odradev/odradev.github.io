@@ -1,5 +1,6 @@
 ---
 sidebar_position: 10
+description: "Tutorial: deploying a token to a Casper network with the livenet backend"
 ---
 
 # Deploying a Token on Casper Livenet

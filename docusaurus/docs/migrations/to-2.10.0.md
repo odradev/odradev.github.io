@@ -1,6 +1,6 @@
 ---
 sidebar_position: 7
-description: Migration guide to v2.10.0
+description: "Mostly a version bump; compile errors for mistakes that used to be ignored"
 ---
 
 # Migration guide to v2.10.0 from 2.9

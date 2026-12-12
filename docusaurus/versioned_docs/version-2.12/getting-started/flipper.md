@@ -1,5 +1,6 @@
 ---
 sidebar_position: 4
+description: "The Flipper contract every new project is generated with, and its tests"
 ---
 
 # Flipper example

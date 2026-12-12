@@ -1,6 +1,6 @@
 ---
 sidebar_position: 2
-description: Files and folders in the Odra project
+description: "What a generated project contains and what each file is for"
 ---
 
 # Directory structure

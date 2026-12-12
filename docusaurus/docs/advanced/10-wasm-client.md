@@ -1,3 +1,7 @@
+---
+description: "Generating a TypeScript client for a contract (cargo odra generate-client) and reading and calling it from a web page"
+---
+
 # Wasm-Client
 
 To unlock the full potential of Odra contracts, you can leverage the Wasm client to interact with your deployed contracts

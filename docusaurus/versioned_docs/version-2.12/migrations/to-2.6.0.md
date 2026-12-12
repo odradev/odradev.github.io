@@ -1,6 +1,6 @@
 ---
 sidebar_position: 6
-description: Migration guide to v2.6.0
+description: "Needs cargo-odra 0.1.7"
 ---
 
 # Migration guide to v2.6.0 from 2.*

@@ -1,6 +1,6 @@
 ---
 sidebar_position: 8.5
-description: Migration guide to v2.12.0
+description: "Mostly fixes: code that may stop compiling, behaviour that changed, odra-cli amounts, multisig accounts"
 ---
 
 # Migration guide to v2.12.0 from 2.11

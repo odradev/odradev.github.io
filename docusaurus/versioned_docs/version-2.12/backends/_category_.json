@@ -3,6 +3,6 @@
   "position": 4,
   "link": {
     "type": "generated-index",
-    "description": "Backends"
+    "description": "Where contracts run: OdraVM for fast tests, the Casper execution engine, and real networks (livenet)."
   }
 }

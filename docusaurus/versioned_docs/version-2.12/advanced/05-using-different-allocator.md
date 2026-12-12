@@ -1,3 +1,7 @@
+---
+description: "no_std builds and replacing the default wasm allocator"
+---
+
 # Memory allocators
 
 When compiling contracts to wasm, your code needs to be `no-std`.

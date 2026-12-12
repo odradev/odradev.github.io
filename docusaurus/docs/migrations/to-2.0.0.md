@@ -1,6 +1,6 @@
 ---
 sidebar_position: 4
-description: Migration guide to v2.0.0
+description: "Only the Rust toolchain changes, almost no code"
 ---
 
 # Migration guide to v2.0.0 from 1.*

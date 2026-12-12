@@ -1,3 +1,7 @@
+---
+description: "Deploying contracts from a contract: a module with factory=on and the factory it generates"
+---
+
 # Factory
 
 The Factory pattern is a design pattern used in smart contracts to create, manage, and keep track of other smart contracts. A factory contract is a contract that deploys other contracts, acting as a centralized registry for all the contracts it has created. This pattern is particularly useful for applications that require standardized, on-demand contract creation, such as deploying new trading pairs for a DEX, launching NFT collections, or creating instances of multi-signature wallets.

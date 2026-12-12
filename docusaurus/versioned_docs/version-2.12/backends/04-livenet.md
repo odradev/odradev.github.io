@@ -1,5 +1,6 @@
 ---
 sidebar_position: 3
+description: "Deploying and calling contracts on a real network (NCTL, testnet, mainnet): environment variables, CSPR.cloud, gas, events"
 ---
 
 # Livenet

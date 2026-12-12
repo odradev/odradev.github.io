@@ -1,5 +1,6 @@
 ---
 sidebar_position: 7
+description: "Tutorial: building, deploying and reading the state of a contract from Rust and TypeScript"
 ---
 
 import Tabs from '@theme/Tabs';

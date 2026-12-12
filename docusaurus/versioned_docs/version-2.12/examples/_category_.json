@@ -3,6 +3,6 @@
   "position": 5,
   "link": {
     "type": "generated-index",
-    "description": "Examples"
+    "description": "Example contracts in the Odra repository, and the ready-made modules of odra-modules."
   }
 }

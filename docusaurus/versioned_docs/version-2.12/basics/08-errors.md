@@ -1,6 +1,6 @@
 ---
 sidebar_position: 8
-description: Causing and handling errors
+description: "Declaring errors with #[odra::odra_error], reverting, and asserting on errors in tests"
 ---
 
 # Errors

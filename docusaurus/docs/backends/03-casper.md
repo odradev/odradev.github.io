@@ -1,5 +1,6 @@
 ---
 sidebar_position: 3
+description: "Compiling to wasm and running tests on Casper's execution engine locally"
 ---
 
 # Casper

@@ -1,5 +1,6 @@
 ---
 sidebar_position: 4
+description: "Tutorial: role-based access control"
 ---
 
 # Access Control

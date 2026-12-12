@@ -1,6 +1,6 @@
 ---
 sidebar_position: 3
-description: Odra's configuration file
+description: "Odra.toml, the list of contracts to build, including contracts from dependency crates"
 ---
 
 # Odra.toml

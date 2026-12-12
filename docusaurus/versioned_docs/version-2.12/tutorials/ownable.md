@@ -1,5 +1,6 @@
 ---
 sidebar_position: 1
+description: "Tutorial: a single-owner module"
 ---
 
 # Ownable

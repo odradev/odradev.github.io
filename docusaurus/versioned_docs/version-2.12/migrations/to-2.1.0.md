@@ -1,6 +1,6 @@
 ---
 sidebar_position: 5
-description: Migration guide to v2.1.0
+description: "Test code changes and the odra CLI"
 ---
 
 # Migration guide to v2.1.0 from 2.0.*

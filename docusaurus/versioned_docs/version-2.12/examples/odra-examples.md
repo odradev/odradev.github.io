@@ -1,5 +1,6 @@
 ---
 sidebar_position: 1
+description: "A guide to the examples crate in the Odra repository"
 ---
 
 # odra-examples

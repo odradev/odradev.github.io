@@ -337,7 +337,7 @@ impl CounterFactory {
     }
 
     delegate! {
-        to self.counters { fn len(&self) -> u32; }
+        to self.counters { fn len(&self) -> u32; fn is_empty(&self) -> bool; }
         to self.ownable { fn get_owner(&self) -> Address; }
     }
 }

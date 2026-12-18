@@ -1,86 +1,98 @@
 # Odra
 
-> Writing smart contracts have never been easier!
+> Odra is a Rust framework for writing, testing and deploying smart contracts on the Casper Network (Casper 2.0). This index covers Odra 2.12, the latest release (2.12.0, December 2026): every page linked below is the 2.12 documentation.
 
-- [Odra framework](https://odra.dev/docs/intro)
+Key facts for writing Odra 2.12 code:
+
+- Dependencies: `odra = "2.12.0"`, and the same version for every other `odra-*` crate in the project (`odra-test`, `odra-build`, `odra-cli`, `odra-modules`, `odra-casper-livenet-env`). Build tool: cargo-odra 0.2.2, `cargo install cargo-odra --locked`. A project pins a Rust nightly in `rust-toolchain.toml` and needs the `wasm32-unknown-unknown` target, `wasm-strip` and `wasm-opt`.
+- A new project: `cargo odra new --name my_project`. Contracts are `#[odra::module]` structs and impl blocks, registered in `Odra.toml`; `cargo odra build` compiles them to wasm, `cargo odra test` runs the tests on OdraVM, `cargo odra test -b casper` on the Casper execution engine.
+- Coming from 2.11: read the [migration guide to v2.12.0](https://odra.dev/docs/migrations/to-2.12.0). It lists what stops compiling (`self: &mut Self` / `mut self: &Self` receivers, `#[cfg]` on `init` or `upgrade`, unit enum discriminants above 255, error codes above 64534, `Erc721Base::transfer` removed, two new `CasperClientConfiguration` fields) and what behaves differently (factory child names, `HostEnv::get_event`, `verify_signature`, `List::get`, OdraVM staking, livenet event stream).
+- New in 2.12: [multisig accounts](https://odra.dev/docs/advanced/multisig) on livenet and in odra-cli (`ODRA_CASPER_LIVENET_ACCOUNT`, signatures collected through CSPR.cloud or as files), one amount notation in odra-cli (a whole number is motes, `2.5cspr` is CSPR), `CSPR_CLOUD_AUTH_TOKEN` sent to the node and the event stream, `setNodeHeaders` / `setSpeculativeNodeHeaders` in the wasm client, and `odra-storage-reader` on crates.io.
+- Livenet needs `ODRA_CASPER_LIVENET_SECRET_KEY_PATH`, `ODRA_CASPER_LIVENET_NODE_ADDRESS`, `ODRA_CASPER_LIVENET_EVENTS_URL` and `ODRA_CASPER_LIVENET_CHAIN_NAME`; see [Livenet](https://odra.dev/docs/backends/livenet).
+- Exact signatures: [docs.rs/odra](https://docs.rs/odra/2.12.0/odra/). Every change of the release: the [CHANGELOG](https://github.com/odradev/odra/blob/2.12.0/CHANGELOG.md). Older releases have their docs under `https://odra.dev/docs/<version>/`, unreleased changes under `https://odra.dev/docs/next/`.
+- The migration guide to v3.0.0 below is written ahead of time: Odra 3.0.0 is not released, ignore it unless a project targets it.
+
+## Overview
+
+- [Odra framework](https://odra.dev/docs/): What Odra is, where its repositories live, and where to start
 
 ## Getting started
 
 > 5 minutes to learn the most important Odra concepts.
 
-- [Flipper example](https://odra.dev/docs/getting-started/flipper)
-- [Installation](https://odra.dev/docs/getting-started/installation)
-- [macOS setup](https://odra.dev/docs/getting-started/macos-setup)
-- [Ubuntu / WSL setup](https://odra.dev/docs/getting-started/ubuntu-wsl-setup)
+- [Installation](https://odra.dev/docs/getting-started/installation): Prerequisites, installing cargo-odra, creating and testing a first project, and the Claude Code plugin
+- [Ubuntu / WSL setup](https://odra.dev/docs/getting-started/ubuntu-wsl-setup): Step-by-step Odra setup on a clean Ubuntu or WSL machine, including the packages Ubuntu does not ship in a usable version
+- [macOS setup](https://odra.dev/docs/getting-started/macos-setup): Step-by-step Odra setup on macOS, for Apple silicon and Intel
+- [Flipper example](https://odra.dev/docs/getting-started/flipper): The Flipper contract every new project is generated with, and its tests
 
 ## Basics
 
 > Basic concepts of Odra Framework
 
-- [Cargo Odra](https://odra.dev/docs/basics/cargo-odra)
-- [Directory structure](https://odra.dev/docs/basics/directory-structure)
-- [Odra.toml](https://odra.dev/docs/basics/odra-toml)
-- [Flipper Internals](https://odra.dev/docs/basics/flipper-internals)
-- [Storage interaction](https://odra.dev/docs/basics/storage-interaction)
-- [Host Communication](https://odra.dev/docs/basics/communicating-with-host)
-- [Testing](https://odra.dev/docs/basics/testing)
-- [Errors](https://odra.dev/docs/basics/errors)
-- [Events](https://odra.dev/docs/basics/events)
-- [Cross calls](https://odra.dev/docs/basics/cross-calls)
-- [Modules](https://odra.dev/docs/basics/modules)
-- [Native token](https://odra.dev/docs/basics/native-token)
-- [Casper Contract Schema](https://odra.dev/docs/basics/casper-contract-schema)
+- [Cargo Odra](https://odra.dev/docs/basics/cargo-odra): Every cargo odra command: creating projects, generating code, testing, building, schemas, multisig accounts
+- [Directory structure](https://odra.dev/docs/basics/directory-structure): What a generated project contains and what each file is for
+- [Odra.toml](https://odra.dev/docs/basics/odra-toml): Odra.toml, the list of contracts to build, including contracts from dependency crates
+- [Flipper Internals](https://odra.dev/docs/basics/flipper-internals): Line by line through an Odra module: what #[odra::module] generates and which names an entry point cannot use
+- [Storage interaction](https://odra.dev/docs/basics/storage-interaction): Var, Mapping and List, when to use each, and u256/u512 and CSPR amount constants
+- [Host Communication](https://odra.dev/docs/basics/communicating-with-host): self.env(): the caller, block time, the call stack, debug output and the rest of the contract context
+- [Testing](https://odra.dev/docs/basics/testing): Writing tests with HostEnv: deploying, calling, asserting reverts and events, snapshots, choosing the backend
+- [Errors](https://odra.dev/docs/basics/errors): Declaring errors with #[odra::odra_error], reverting, and asserting on errors in tests
+- [Events](https://odra.dev/docs/basics/events): Declaring, emitting and asserting events; allowed field types; native events on livenet
+- [Casper Contract Schema](https://odra.dev/docs/basics/casper-contract-schema): The Casper Contract Schema generated for each contract, and the attributes that shape it
+- [Cross calls](https://odra.dev/docs/basics/cross-calls): Calling one contract from another: external contracts, contract refs and loading a deployed contract
+- [Modules](https://odra.dev/docs/basics/modules): Composing contracts from reusable modules with SubModule
+- [Native token](https://odra.dev/docs/basics/native-token): Attaching, receiving and transferring CSPR, from accounts and from contracts
 
 ## Advanced
 
 > Advanced concepts of Odra Framework
 
-- [Delegate](https://odra.dev/docs/advanced/delegate)
-- [Advanced Storage Concepts](https://odra.dev/docs/advanced/advanced-storage)
-- [Attributes](https://odra.dev/docs/advanced/attributes)
-- [Storage Layout](https://odra.dev/docs/advanced/storage-layout)
-- [Memory allocators](https://odra.dev/docs/advanced/using-different-allocator)
-- [Building contracts manually](https://odra.dev/docs/advanced/building-manually)
-- [Signatures](https://odra.dev/docs/advanced/signatures)
-- [Delegating CSPR to Validators](https://odra.dev/docs/advanced/delegating-cspr)
-- [Factory](https://odra.dev/docs/advanced/factory)
-- [Wasm-Client](https://odra.dev/docs/advanced/wasm-client)
-- [Multisig accounts](https://odra.dev/docs/advanced/multisig)
+- [Delegate](https://odra.dev/docs/advanced/delegate): The delegate! macro: expose a submodule's entry points from the parent module without boilerplate
+- [Advanced Storage Concepts](https://odra.dev/docs/advanced/advanced-storage): Nested Mappings, Mappings of Lists, Sequence and other storage patterns beyond the basics
+- [Attributes](https://odra.dev/docs/advanced/attributes): Entry point attributes: payable, non_reentrant and offchain, the Odra answer to Solidity modifiers
+- [Storage Layout](https://odra.dev/docs/advanced/storage-layout): How module state maps onto Casper named keys and the state dictionary
+- [Memory allocators](https://odra.dev/docs/advanced/using-different-allocator): no_std builds and replacing the default wasm allocator
+- [Building contracts manually](https://odra.dev/docs/advanced/building-manually): What cargo odra build does, to build with plain cargo and your own features or flags
+- [Signatures](https://odra.dev/docs/advanced/signatures): Verifying signatures in a contract with verify_signature, and signing in tests
+- [Delegating CSPR to Validators](https://odra.dev/docs/advanced/delegating-cspr): Delegating and undelegating CSPR to validators from a contract (Casper 2.0)
+- [Factory](https://odra.dev/docs/advanced/factory): Deploying contracts from a contract: a module with factory=on and the factory it generates
+- [Wasm-Client](https://odra.dev/docs/advanced/wasm-client): Generating a TypeScript client for a contract (cargo odra generate-client) and reading and calling it from a web page
+- [Multisig accounts](https://odra.dev/docs/advanced/multisig): Multisig Casper accounts: reading and changing them with cargo odra, collecting signatures through CSPR.cloud or files, odra-cli on a multisig account
 
 ## Backends
 
-> Backends
+> Where contracts run: OdraVM for fast tests, the Casper execution engine, and real networks (livenet).
 
-- [What is a backend?](https://odra.dev/docs/backends/what-is-a-backend)
-- [OdraVM](https://odra.dev/docs/backends/odra-vm)
-- [Casper](https://odra.dev/docs/backends/casper)
-- [Livenet](https://odra.dev/docs/backends/livenet)
+- [What is a backend?](https://odra.dev/docs/backends/what-is-a-backend): What a backend is and which one the -b flag selects
+- [OdraVM](https://odra.dev/docs/backends/odra-vm): OdraVM, the fast in-memory backend of cargo odra test, and what it does not model
+- [Casper](https://odra.dev/docs/backends/casper): Compiling to wasm and running tests on Casper's execution engine locally
+- [Livenet](https://odra.dev/docs/backends/livenet): Deploying and calling contracts on a real network (NCTL, testnet, mainnet): environment variables, CSPR.cloud, gas, events
 
 ## Examples
 
-> Examples
+> Example contracts in the Odra repository, and the ready-made modules of odra-modules.
 
-- [odra-examples](https://odra.dev/docs/examples/odra-examples)
-- [Using odra-modules](https://odra.dev/docs/examples/using-odra-modules)
+- [odra-examples](https://odra.dev/docs/examples/odra-examples): A guide to the examples crate in the Odra repository
+- [Using odra-modules](https://odra.dev/docs/examples/using-odra-modules): Adding odra-modules, the ready-made modules (tokens, access control, security, dapp registry), to a project
 
 ## Tutorials
 
 > The theory is good, but the practice is even better. Let's go through a few examples summing up all the Odra concepts.
 
-- [Access Control](https://odra.dev/docs/tutorials/access-control)
-- [Build, Deploy and Read the State of a Contract](https://odra.dev/docs/tutorials/build-deploy-read)
-- [CEP-18](https://odra.dev/docs/tutorials/cep18)
-- [Dapp Registry](https://odra.dev/docs/tutorials/dapp-registry)
-- [Deploying a Token on Casper Livenet](https://odra.dev/docs/tutorials/deploying-on-casper)
-- [ERC-20](https://odra.dev/docs/tutorials/erc20)
-- [Ticketing System](https://odra.dev/docs/tutorials/nft)
-- [Odra CLI](https://odra.dev/docs/tutorials/odra-cli)
-- [Odra for Solidity developers](https://odra.dev/docs/tutorials/odra-sol)
-- [Ownable](https://odra.dev/docs/tutorials/ownable)
-- [OwnedToken](https://odra.dev/docs/tutorials/owned-token)
-- [Pausable](https://odra.dev/docs/tutorials/pauseable)
-- [Upgrading Contracts](https://odra.dev/docs/tutorials/upgrades)
-- [Using Proxy Caller](https://odra.dev/docs/tutorials/using-proxy-caller)
+- [Ownable](https://odra.dev/docs/tutorials/ownable): Tutorial: a single-owner module
+- [ERC-20](https://odra.dev/docs/tutorials/erc20): Tutorial: an Ethereum-style ERC-20 fungible token
+- [OwnedToken](https://odra.dev/docs/tutorials/owned-token): Tutorial: composing a token from the Ownable and ERC-20 modules
+- [Access Control](https://odra.dev/docs/tutorials/access-control): Tutorial: role-based access control
+- [Pausable](https://odra.dev/docs/tutorials/pauseable): Tutorial: pausing and unpausing entry points
+- [Ticketing System](https://odra.dev/docs/tutorials/nft): Tutorial: a ticket office with CEP-95 NFTs
+- [Build, Deploy and Read the State of a Contract](https://odra.dev/docs/tutorials/build-deploy-read): Tutorial: building, deploying and reading the state of a contract from Rust and TypeScript
+- [Using Proxy Caller](https://odra.dev/docs/tutorials/using-proxy-caller): Tutorial: calling a payable entry point with CSPR through the proxy_caller session wasm
+- [CEP-18](https://odra.dev/docs/tutorials/cep18): Tutorial: a CEP-18 token, the fungible token standard on Casper
+- [Odra for Solidity developers](https://odra.dev/docs/tutorials/odra-solidity): Solidity concepts and their Odra equivalents, side by side
+- [Deploying a Token on Casper Livenet](https://odra.dev/docs/tutorials/deploying-on-casper): Tutorial: deploying a token to a Casper network with the livenet backend
+- [Upgrading Contracts](https://odra.dev/docs/tutorials/upgrades): Tutorial: upgrading a contract deployed on livenet
+- [Odra CLI](https://odra.dev/docs/tutorials/odra-cli): Tutorial: a command-line client for your contracts with odra-cli: deploy scripts, scenarios, calls, upgrades, storage reads, multisig, amount notation
+- [Dapp Registry](https://odra.dev/docs/tutorials/dapp-registry): Tutorial: grouping the contracts of one dapp with the dapp modules of odra-modules
 
 ## Migrations
 
@@ -89,20 +101,22 @@
 - [Migration guide to v0.8.0](https://odra.dev/docs/migrations/to-0.8.0)
 - [Migration guide to v0.9.0](https://odra.dev/docs/migrations/to-0.9.0)
 - [Migration guide to v1.3.0](https://odra.dev/docs/migrations/to-1.3.0)
-- [Migration guide to v2.0.0 from 1.*](https://odra.dev/docs/migrations/to-2.0.0)
-- [Migration guide to v2.1.0 from 2.0.*](https://odra.dev/docs/migrations/to-2.1.0)
-- [Migration guide to v2.10.0 from 2.9](https://odra.dev/docs/migrations/to-2.10.0)
-- [Migration guide to v2.11.0 from 2.10](https://odra.dev/docs/migrations/to-2.11.0)
-- [Migration guide to v2.12.0 from 2.11](https://odra.dev/docs/migrations/to-2.12.0)
-- [Migration guide to v2.6.0 from 2.*](https://odra.dev/docs/migrations/to-2.6.0)
-- [Migration guide to v3.0.0 from 2.*](https://odra.dev/docs/migrations/to-3.0.0)
+- [Migration guide to v2.0.0 from 1.*](https://odra.dev/docs/migrations/to-2.0.0): Only the Rust toolchain changes, almost no code
+- [Migration guide to v2.1.0 from 2.0.*](https://odra.dev/docs/migrations/to-2.1.0): Test code changes and the odra CLI
+- [Migration guide to v2.6.0 from 2.*](https://odra.dev/docs/migrations/to-2.6.0): Needs cargo-odra 0.1.7
+- [Migration guide to v2.10.0 from 2.9](https://odra.dev/docs/migrations/to-2.10.0): Mostly a version bump; compile errors for mistakes that used to be ignored
+- [Migration guide to v2.11.0 from 2.10](https://odra.dev/docs/migrations/to-2.11.0): A version bump and cargo-odra 0.2.1; link_contract_crates!
+- [Migration guide to v2.12.0 from 2.11](https://odra.dev/docs/migrations/to-2.12.0): Mostly fixes: code that may stop compiling, behaviour that changed, odra-cli amounts, multisig accounts
+- [Migration guide to v3.0.0 from 2.*](https://odra.dev/docs/migrations/to-3.0.0): Not released yet, written ahead of time: Casper addressable entities. Ignore unless a project targets 3.0.0
 
 ## Repositories and tooling
 
 > Code and tools that live outside of this documentation site.
 
-- [Odra framework](https://github.com/odradev/odra) — source of the framework, project templates and examples
-- [Cargo Odra](https://github.com/odradev/cargo-odra) — project generator and build tool, `cargo install cargo-odra --locked`
-- [Odra API reference](https://docs.rs/odra/latest/odra/) — generated Rust documentation
-- [Odra Claude Code plugin](https://github.com/odradev/odradev-plugins) — skills for agentic Odra development, `/plugin marketplace add odradev/odradev-plugins`
-- [Documentation source](https://github.com/odradev/odradev.github.io) — the repository this file is generated from
+- [Odra framework](https://github.com/odradev/odra): source of the framework, project templates (`templates/`) and examples (`examples/`)
+- [Odra CHANGELOG](https://github.com/odradev/odra/blob/HEAD/CHANGELOG.md): what changed in each release; breaking entries start with "Can break a build"
+- [Cargo Odra](https://github.com/odradev/cargo-odra): project generator and build tool, `cargo install cargo-odra --locked`
+- [Odra API reference](https://docs.rs/odra/latest/odra/): generated Rust documentation
+- [odra-storage-reader](https://github.com/odradev/odra/tree/HEAD/odra-storage-reader): wasm library that reads the storage of a deployed Odra contract from a frontend, using its schema file; built with `wasm-pack` from the crate on crates.io
+- [Odra Claude Code plugin](https://github.com/odradev/odradev-plugins): skills for agentic Odra development, `/plugin marketplace add odradev/odradev-plugins` then `/plugin install odra-plugin@odradev-plugins`
+- [Documentation source](https://github.com/odradev/odradev.github.io): the repository this file is generated from (`docusaurus/plugins/llms-txt/`)

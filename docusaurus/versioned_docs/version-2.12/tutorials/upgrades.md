@@ -1,5 +1,6 @@
 ---
 sidebar_position: 11
+description: "Tutorial: upgrading a contract deployed on livenet"
 ---
 
 # Upgrading Contracts

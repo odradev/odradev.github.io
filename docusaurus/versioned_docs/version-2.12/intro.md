@@ -2,7 +2,7 @@
 sidebar_position: 0
 slug: /
 image: "./docs-cover.png"
-description: Odra Docs
+description: "What Odra is, where its repositories live, and where to start"
 ---
 
 # Odra framework

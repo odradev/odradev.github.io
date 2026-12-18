@@ -1,5 +1,6 @@
 ---
 sidebar_position: 6
+description: "Tutorial: a ticket office with CEP-95 NFTs"
 ---
 
 # Ticketing System

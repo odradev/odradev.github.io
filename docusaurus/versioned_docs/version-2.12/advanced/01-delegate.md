@@ -1,3 +1,7 @@
+---
+description: "The delegate! macro: expose a submodule's entry points from the parent module without boilerplate"
+---
+
 # Delegate
 
 Managing boilerplate code can often lead to code that is cumbersome and challenging to comprehend. The Odra library introduces a solution to this issue with its Delegate feature. As the name implies, the Delegate feature permits the delegation of function calls to child modules, effectively minimizing the redundancy of boilerplate code and maintaining a lean and orderly parent module.

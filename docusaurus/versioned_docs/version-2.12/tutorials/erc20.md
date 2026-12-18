@@ -1,5 +1,6 @@
 ---
 sidebar_position: 3
+description: "Tutorial: an Ethereum-style ERC-20 fungible token"
 ---
 
 # ERC-20

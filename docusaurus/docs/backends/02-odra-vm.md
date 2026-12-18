@@ -1,5 +1,6 @@
 ---
 sidebar_position: 2
+description: "OdraVM, the fast in-memory backend of cargo odra test, and what it does not model"
 ---
 
 # OdraVM

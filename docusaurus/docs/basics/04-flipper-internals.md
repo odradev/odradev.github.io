@@ -1,6 +1,6 @@
 ---
 sidebar_position: 4
-description: Detailed explanation of the Flipper contract
+description: "Line by line through an Odra module: what #[odra::module] generates and which names an entry point cannot use"
 ---
 
 # Flipper Internals

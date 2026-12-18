@@ -1,5 +1,6 @@
 ---
 sidebar_position: 13
+description: "Tutorial: grouping the contracts of one dapp with the dapp modules of odra-modules"
 ---
 
 # Dapp Registry

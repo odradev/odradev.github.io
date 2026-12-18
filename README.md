@@ -46,7 +46,11 @@ name would then contain `*`, which is an illegal filename character on Windows a
 repository impossible to check out there.
 
 Adding, renaming or removing a page changes `static/llms.txt`, which is regenerated on every build
-and is what AI agents read. The Claude Code plugin keeps an annotated copy at
+and is what AI agents read. It lists the pages of the version served at `/docs/` (`lastVersion`), in
+sidebar order, with the `description` of each page's front matter; give a new page one. Its summary
+and key facts come from
+[`docusaurus/plugins/llms-txt/intro.md`](docusaurus/plugins/llms-txt/intro.md): update them when a
+new version is cut (the build warns while they do not mention it). The Claude Code plugin keeps an annotated copy at
 `plugins/odra-plugin/reference/docs-map.md` in
 [odradev/odradev-plugins](https://github.com/odradev/odradev-plugins) — update it in the same batch
 so agents do not chase URLs that no longer exist.

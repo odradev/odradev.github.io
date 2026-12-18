@@ -1,6 +1,6 @@
 ---
 sidebar_position: 9
-description: Creating and emitting Events
+description: "Declaring, emitting and asserting events; allowed field types; native events on livenet"
 ---
 
 # Events

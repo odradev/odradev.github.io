@@ -1,6 +1,6 @@
 ---
 sidebar_position: 6
-description: How to get information from the Host
+description: "self.env(): the caller, block time, the call stack, debug output and the rest of the contract context"
 ---
 
 # Host Communication

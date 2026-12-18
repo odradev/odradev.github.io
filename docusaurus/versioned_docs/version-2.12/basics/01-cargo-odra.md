@@ -1,6 +1,6 @@
 ---
 sidebar_position: 1
-description: A tool for managing Odra projects
+description: "Every cargo odra command: creating projects, generating code, testing, building, schemas, multisig accounts"
 ---
 
 # Cargo Odra

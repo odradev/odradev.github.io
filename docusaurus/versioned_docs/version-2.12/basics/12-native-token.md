@@ -1,6 +1,6 @@
 ---
 sidebar_position: 13
-description: How to deposit, withdraw and transfer
+description: "Attaching, receiving and transferring CSPR, from accounts and from contracts"
 ---
 
 # Native token

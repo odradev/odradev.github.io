@@ -1,5 +1,6 @@
 ---
 sidebar_position: 9
+description: "Tutorial: a CEP-18 token, the fungible token standard on Casper"
 ---
 
 # CEP-18

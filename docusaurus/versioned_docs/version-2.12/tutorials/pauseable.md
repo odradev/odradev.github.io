@@ -1,5 +1,6 @@
 ---
 sidebar_position: 5
+description: "Tutorial: pausing and unpausing entry points"
 ---
 
 # Pausable

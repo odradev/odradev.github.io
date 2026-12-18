@@ -1,3 +1,7 @@
+---
+description: "Entry point attributes: payable, non_reentrant and offchain, the Odra answer to Solidity modifiers"
+---
+
 # Attributes
 
 Smart contract developers with Ethereum background are familiar with Solidity's concept of modifiers in Solidity - a feature that 

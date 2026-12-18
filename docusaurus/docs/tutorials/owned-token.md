@@ -1,5 +1,6 @@
 ---
 sidebar_position: 3
+description: "Tutorial: composing a token from the Ownable and ERC-20 modules"
 ---
 
 # OwnedToken

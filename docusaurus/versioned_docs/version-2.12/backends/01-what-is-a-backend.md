@@ -1,5 +1,6 @@
 ---
 sidebar_position: 1
+description: "What a backend is and which one the -b flag selects"
 ---
 
 # What is a backend?

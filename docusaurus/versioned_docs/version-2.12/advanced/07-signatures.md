@@ -1,3 +1,7 @@
+---
+description: "Verifying signatures in a contract with verify_signature, and signing in tests"
+---
+
 # Signatures
 
 Odra Framework provides a function for easy signature verification inside the contract context and

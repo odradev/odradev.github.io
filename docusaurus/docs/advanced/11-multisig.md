@@ -1,5 +1,5 @@
 ---
-description: Multisig Casper accounts with cargo odra and odra-cli
+description: "Multisig Casper accounts: reading and changing them with cargo odra, collecting signatures through CSPR.cloud or files, odra-cli on a multisig account"
 ---
 
 # Multisig accounts

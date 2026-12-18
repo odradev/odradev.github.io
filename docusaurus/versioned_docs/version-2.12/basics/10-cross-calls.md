@@ -1,6 +1,6 @@
 ---
 sidebar_position: 11
-description: Contracts calling contracts
+description: "Calling one contract from another: external contracts, contract refs and loading a deployed contract"
 ---
 
 # Cross calls

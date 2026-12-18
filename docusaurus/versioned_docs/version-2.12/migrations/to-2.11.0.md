@@ -1,6 +1,6 @@
 ---
 sidebar_position: 8
-description: Migration guide to v2.11.0
+description: "A version bump and cargo-odra 0.2.1; link_contract_crates!"
 ---
 
 # Migration guide to v2.11.0 from 2.10

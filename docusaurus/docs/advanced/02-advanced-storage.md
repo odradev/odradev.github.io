@@ -1,3 +1,7 @@
+---
+description: "Nested Mappings, Mappings of Lists, Sequence and other storage patterns beyond the basics"
+---
+
 # Advanced Storage Concepts
 
 The Odra Framework provides advanced storage interaction capabilities that extend beyond the basic storage interaction. This document will focus on the `Mapping` and `Sequence` modules, which are key components of the advanced storage interaction in Odra.

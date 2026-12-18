@@ -1,6 +1,6 @@
 ---
 sidebar_position: 10
-description: Casper Contract Schema
+description: "The Casper Contract Schema generated for each contract, and the attributes that shape it"
 ---
 
 # Casper Contract Schema

@@ -1,6 +1,6 @@
 ---
 sidebar_position: 7
-description: How to write tests in Odra
+description: "Writing tests with HostEnv: deploying, calling, asserting reverts and events, snapshots, choosing the backend"
 ---
 
 # Testing

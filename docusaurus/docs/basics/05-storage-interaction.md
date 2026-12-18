@@ -1,6 +1,6 @@
 ---
 sidebar_position: 5
-description: How to write data into blockchain's storage
+description: "Var, Mapping and List, when to use each, and u256/u512 and CSPR amount constants"
 ---
 
 # Storage interaction

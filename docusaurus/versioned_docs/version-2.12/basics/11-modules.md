@@ -1,6 +1,6 @@
 ---
 sidebar_position: 12
-description: Divide your code into modules
+description: "Composing contracts from reusable modules with SubModule"
 ---
 
 # Modules

@@ -1,5 +1,6 @@
 ---
 sidebar_position: 2
+description: "Adding odra-modules, the ready-made modules (tokens, access control, security, dapp registry), to a project"
 ---
 
 # Using odra-modules

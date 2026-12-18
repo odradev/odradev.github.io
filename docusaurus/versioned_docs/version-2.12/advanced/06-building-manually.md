@@ -1,3 +1,7 @@
+---
+description: "What cargo odra build does, to build with plain cargo and your own features or flags"
+---
+
 # Building contracts manually
 
 `cargo odra` is a great tool to build and test your contracts, but sometimes

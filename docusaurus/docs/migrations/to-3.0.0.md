@@ -1,6 +1,6 @@
 ---
 sidebar_position: 9
-description: Migration guide to v3.0.0
+description: "Not released yet, written ahead of time: Casper addressable entities. Ignore unless a project targets 3.0.0"
 ---
 
 # Migration guide to v3.0.0 from 2.*

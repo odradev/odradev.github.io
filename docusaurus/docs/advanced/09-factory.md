@@ -1,5 +1,5 @@
 ---
-description: "Deploying contracts from a contract: a module with factory=on and the factory it generates"
+description: "Deploying contracts from a contract: a module with factory=on and the factory it generates, or a factory with its own logic (factory_of)"
 ---
 
 # Factory
@@ -239,8 +239,200 @@ mod test {
 In the above example, we utilized the `CounterV2UpgradeArgs` struct to pass the new initialization parameters during the upgrade process.
 We can do this becase any `UpgradeArgs` struct implements the `Into<RuntimeArgs>` trait, allowing seamless conversion when upgrading contracts.
 
+## A Factory With Its Own Logic
+
+The generated factory has a fixed set of entry points and no state. When the factory itself needs logic, such as access control, validation of the child's arguments, a registry of children, or its own `init` and `upgrade`, write the factory as an ordinary module and let it deploy its children with the `Children` submodule:
+
+- the child says `factory = CounterFactory` on its `struct` and `impl` blocks: its code is built into the wasm of `CounterFactory`,
+- the factory says `factory_of = Counter` on its `struct` and `impl` blocks, and keeps its children in a `SubModule<Children<Counter>>` field.
+
+A factory has children of one type. The compiler checks that the two attributes name each other, so a misspelled factory name fails the build.
+
+```rust
+use odra::factory::Children;
+use odra::prelude::*;
+use odra_modules::access::Ownable;
+
+#[odra::odra_error]
+pub enum CounterError {
+    NotOwner = 1,
+    NotFactory = 2,
+    StartTooBig = 3
+}
+
+#[odra::module(factory = CounterFactory, errors = CounterError)]
+pub struct Counter {
+    factory: Var<Address>,
+    owner: Var<Address>,
+    value: Var<u32>
+}
+
+#[odra::module(factory = CounterFactory)]
+impl Counter {
+    pub fn init(&mut self, owner: Address, start: u32) {
+        // The factory installs the counter, so it is the caller of `init`.
+        self.factory.set(self.env().caller());
+        self.owner.set(owner);
+        self.value.set(start);
+    }
+
+    pub fn upgrade(&mut self, bonus: u32) {
+        // The factory upgrades the counter, so it is the caller of `upgrade`.
+        if Some(self.env().caller()) != self.factory.get() {
+            self.env().revert(CounterError::NotFactory);
+        }
+        self.value.add(bonus);
+    }
+
+    pub fn increment(&mut self) {
+        if Some(self.env().caller()) != self.owner.get() {
+            self.env().revert(CounterError::NotOwner);
+        }
+        self.value.add(1);
+    }
+
+    pub fn value(&self) -> u32 {
+        self.value.get_or_default()
+    }
+}
+
+#[odra::module(factory_of = Counter, errors = CounterError)]
+pub struct CounterFactory {
+    counters: SubModule<Children<Counter>>,
+    ownable: SubModule<Ownable>,
+    max_start: Var<u32>
+}
+
+#[odra::module(factory_of = Counter)]
+impl CounterFactory {
+    pub fn init(&mut self, max_start: u32) {
+        let caller = self.env().caller();
+        self.ownable.init(caller);
+        self.max_start.set(max_start);
+    }
+
+    pub fn upgrade(&mut self, max_start: u32) {
+        self.max_start.set(max_start);
+    }
+
+    /// Anyone opens a counter under a free name and owns it.
+    pub fn create_counter(&mut self, name: String, start: u32) -> Address {
+        if start > self.max_start.get_or_default() {
+            self.env().revert(CounterError::StartTooBig);
+        }
+        let owner = self.env().caller();
+        self.counters.deploy(&name, CounterInitArgs { owner, start })
+    }
+
+    /// Owner only: moves the counters to the code of `Counter` in the factory's current wasm.
+    pub fn upgrade_counters(&mut self, names: Vec<String>, bonus: u32) {
+        self.ownable.assert_owner(&self.env().caller());
+        for name in names {
+            self.counters.upgrade(&name, CounterUpgradeArgs { bonus });
+        }
+    }
+
+    pub fn counter(&self, name: String) -> Option<Address> {
+        self.counters.get(&name)
+    }
+
+    delegate! {
+        to self.counters { fn len(&self) -> u32; fn is_empty(&self) -> bool; }
+        to self.ownable { fn get_owner(&self) -> Address; }
+    }
+}
+```
+
+Only `CounterFactory` goes to `Odra.toml`: the code of `Counter` is in its wasm. `Counter` can still be listed and deployed on its own as well.
+
+```toml
+[[contracts]]
+fqn = "counter::CounterFactory"
+```
+
+What `Children` does:
+
+- `deploy(name, init_args)` installs a child under a name, runs its `init` with the factory as the caller and emits `ChildDeployed { kind, name, address }`. An empty or taken name, or one longer than 64 bytes, reverts, and so does a reverting `init`; nothing is installed then.
+- `upgrade(name, upgrade_args)` upgrades the child to the code of the child type in the factory's current wasm, runs its `upgrade` with the factory as the caller and emits `ChildUpgraded`. The children of a factory generated with `factory=on` are found under the same names, so a factory with its own logic can take them over.
+- `get`, `get_or_revert`, `name_of`, `len`, `is_empty` and `names(offset, limit)` read the children.
+
+`Children` checks no access: the factory's entry points decide who may deploy or upgrade a child (in the example, anyone may create a counter, only the owner may upgrade them). `kind` in the events is the name of the child's type, so after an upgrade to `CounterV2` it says `CounterV2`; the `name` stays the same.
+
+The factory and its child share one wasm, so they cannot have an entry point of the same name, except `init` and `upgrade`: when `Children` runs a child's `init` or `upgrade`, the factory's export runs the child's. A factory without an `init` or `upgrade` of its own still gets these exports, for its children. Two entry points with the same name fail to compile with an error that names the entry point.
+
+### Testing
+
+The factory is deployed and called like any module; the child is called with its own host ref:
+
+```rust
+use odra::factory::ChildDeployed;
+use odra::host::{Deployer, HostRef};
+
+#[test]
+fn counter_factory() {
+    let env = odra_test::env();
+    let alice = env.get_account(1);
+    let mut factory = CounterFactory::deploy(&env, CounterFactoryInitArgs { max_start: 100 });
+
+    env.set_caller(alice);
+    let address = factory.create_counter(String::from("alice"), 10);
+    assert!(env.emitted_event(
+        &factory,
+        ChildDeployed {
+            kind: String::from("Counter"),
+            name: String::from("alice"),
+            address
+        }
+    ));
+    assert_eq!(factory.counter(String::from("alice")), Some(address));
+
+    let mut counter = CounterHostRef::new(address, env.clone());
+    counter.increment();
+    assert_eq!(counter.value(), 11);
+
+    assert_eq!(
+        factory.try_create_counter(String::from("alice"), 1),
+        Err(ExecutionError::ChildNameTaken.into())
+    );
+}
+```
+
+### Migrating the children
+
+A new version is a new pair of modules with the same storage layout, `CounterV2` with `factory = CounterFactoryV2` and `CounterFactoryV2` with `factory_of = CounterV2` and a `SubModule<Children<CounterV2>>` field in the place of the old one. The migration takes two steps:
+
+1. Upgrade the factory: `CounterFactoryV2::try_upgrade` installs the new wasm, with the code of `CounterV2` in it, and runs the factory's own `upgrade`. The children still run the old code.
+2. Upgrade the children: call the factory's entry point that runs `Children::upgrade`, in batches if there are many (`names(offset, limit)` lists them).
+
+```rust
+#[test]
+fn counters_migrate() {
+    let env = odra_test::env();
+    let mut factory = CounterFactory::deploy_with_cfg(
+        &env,
+        CounterFactoryInitArgs { max_start: 100 },
+        InstallConfig::upgradable::<CounterFactory>()
+    );
+    let address = factory.create_counter(String::from("a"), 10);
+
+    // 1. The factory: new wasm, the factory's own upgrade runs.
+    let mut factory = CounterFactoryV2::try_upgrade(
+        &env,
+        factory.address(),
+        CounterFactoryV2UpgradeArgs { max_start: 50 }
+    )
+    .unwrap();
+    // 2. The counters, by the factory's owner.
+    factory.upgrade_counters(vec![String::from("a")], 5);
+    assert_eq!(CounterV2HostRef::new(address, env.clone()).value(), 15);
+}
+```
+
+The full example, with a contract that creates counters through the factory's `ContractRef` and a factory without its own `init` and `upgrade`, is in [examples/src/factory/children.rs](https://github.com/odradev/odra/blob/release/2.13.0/examples/src/factory/children.rs) (there the modules are named `ChildCounter` and `ChildCounterFactory`).
+
 ## Conclusion
 
 In this section, we explored how to implement the Factory pattern in Odra by simply adding the `factory=on` attribute to our module.
 This enables automatic generation of a factory contract that can deploy and manage instances of the child contract.
 We also discussed how to upgrade child contracts through the factory, leveraging Odra's built-in upgrade mechanisms.
+When the factory needs logic of its own, `factory_of` and `Children` make it an ordinary module that deploys and upgrades its children from its own entry points.

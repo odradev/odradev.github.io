@@ -684,6 +684,106 @@ cargo run --bin odra_cli -- contract BetterCounterFactory new_contract --contrac
 cargo run --bin odra_cli -- contract BetterCounterFactory upgrade_child_contract --contract_name A --new_value 5 --gas 300cspr
 ```
 
+### Child command
+
+The `child` command calls an entry point of a child that a [factory](../advanced/09-factory.md)
+keeps under a name. It needs no entries for the children in the contracts file: only the factory
+is there. The command reads the child's address from the factory's state each time.
+
+The children are registered next to their factory, with the factory's type and the child's type:
+
+```rust
+OdraCli::new()
+    .deploy(DeployCounterScript)
+    .contract::<CounterFactory>()
+    .factory_children::<CounterFactory, Counter>()
+    .build()
+    .run();
+```
+
+If the factory is stored under another name in the contracts file (e.g. it was added with
+`.named_contract::<CounterFactoryV2>(name)` after an upgrade), use
+`.named_factory_children::<Counter>(name)` instead.
+
+The command takes the factory, the child's name and an entry point of the child. Its arguments
+and options are the same as with the `contract` command (`--gas`, `--attached_value`,
+`--print-events`, `--json`). `init` and `upgrade` are not listed: the factory runs them.
+
+```bash
+cargo run --bin odra_cli -- child CounterFactory --help
+
+Calls an entry point of a Counter child of the CounterFactory factory
+
+Usage: odra_cli child CounterFactory [OPTIONS] <NAME> <COMMAND>
+
+Commands:
+  increment
+  value
+  help       Print this message or the help of the given subcommand(s)
+
+Arguments:
+  <NAME>  The name the factory keeps the child under. A child named like one of its entry points can't be called this way: the name is read as the entry point
+
+Options:
+      --json                   Emit machine-readable JSON instead of human-readable text (read commands only)
+      --state-root-hash <HEX>  Read the chain state as of this state root hash (hex) instead of the latest one. Commands that send transactions fail while it is set.
+      --offline <DIR>          When the loaded keys do not reach the deployment threshold of the account (ODRA_CASPER_LIVENET_ACCOUNT), write the transaction to DIR/<hash>.json for the other signers instead of creating it on CSPR.cloud, and wait until it is executed.
+  -h, --help                   Print help
+```
+
+A child is created with an entry point of the factory, through the `contract` command, and then
+called by its name:
+
+```bash
+cargo run --bin odra_cli -- contract CounterFactory create_counter --name alice --start 10 --gas 450cspr
+
+💁  INFO : Calling "contract-package-3bf39c07b2d1e5ddede1852165beb595299402cf74e08c118dd5ad9e75787e63" with entrypoint "create_counter" through proxy.
+💁  INFO : Transaction "b4248504c7a772ea29ccee3a404db795c83866168e6297a205ed0a1efbee80f4" successfully executed.
+💁  INFO : Call result: Key::Hash(b738c32cb39a9c2ed9c2957fe56f23cd99dd8644c2783b299d7e2edc207aeac8)
+
+cargo run --bin odra_cli -- child CounterFactory alice increment --gas 2500000000
+
+💁  INFO : Calling "contract-package-b738c32cb39a9c2ed9c2957fe56f23cd99dd8644c2783b299d7e2edc207aeac8" directly with entrypoint "increment".
+💁  INFO : Transaction "1311d39a16a20f07a1f22a55419a9aa5926279ac953d9a0274f841bd174c0076" successfully executed.
+💁  INFO : Call executed successfully, but no result was returned.
+
+cargo run --bin odra_cli -- child CounterFactory alice value
+
+💁  INFO : Call result: 11
+```
+
+Installing a child is a contract install: `create_counter` used about 381 CSPR on a local
+network, hence the `--gas` above.
+
+In the output the child is named `<Factory>/<name>`, and so are its events with `--print-events`:
+
+```bash
+cargo run --bin odra_cli -- --json child CounterFactory alice value
+```
+
+```json
+{
+  "contract": "CounterFactory/alice",
+  "entry_point": "value",
+  "result": "11"
+}
+```
+
+If the factory has no child under the name, the command fails:
+
+```bash
+cargo run --bin odra_cli -- child CounterFactory bob value
+
+🤦  ERROR : Factory CounterFactory has no child named `bob`
+```
+
+This works for a factory with its own logic (`factory_of` and `Children`) and for one generated
+with `factory=on`: both keep a child under its name. A child named like one of the child's entry
+points can't be called this way, because the name is read as the entry point.
+
+In tests and scripts, `HostEnv::child_address(&factory, name)` returns the same address. It reads
+the state and calls no entry point of the factory.
+
 ### Print-events command
 
 The `print-events` command allows you to print the most recent events emitted by a contract. It is useful for debugging and understanding what is happening in the contract.

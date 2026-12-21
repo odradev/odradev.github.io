@@ -684,6 +684,50 @@ cargo run --bin odra_cli -- contract BetterCounterFactory new_contract --contrac
 cargo run --bin odra_cli -- contract BetterCounterFactory upgrade_child_contract --contract_name A --new_value 5 --gas 300cspr
 ```
 
+### Child command
+
+The `child` command calls an entry point of a child that a [factory](../advanced/09-factory.md)
+keeps under a name. It needs no entries for the children in the contracts file: only the factory
+is there. The command reads the child's address from the factory's state each time.
+
+The children are registered next to their factory, with the factory's type and the child's type:
+
+```rust
+OdraCli::new()
+    .deploy(DeployCounterScript)
+    .contract::<CounterFactory>()
+    .factory_children::<CounterFactory, Counter>()
+    .build()
+    .run();
+```
+
+If the factory is stored under another name in the contracts file (e.g. it was added with
+`.named_contract::<CounterFactoryV2>(name)` after an upgrade), use
+`.named_factory_children::<Counter>(name)` instead.
+
+The command takes the factory, the child's name and an entry point of the child. Its arguments
+and options are the same as with the `contract` command (`--gas`, `--attached_value`,
+`--print-events`, `--json`). `init` and `upgrade` are not listed: the factory runs them.
+
+```bash
+cargo run --bin odra_cli -- contract CounterFactory create_counter --name alice --start 10 --gas 300cspr
+cargo run --bin odra_cli -- child CounterFactory alice increment --gas 2500000000
+cargo run --bin odra_cli -- child CounterFactory alice value
+
+💁  INFO : Call result: 11
+```
+
+The events of a child are printed under `<Factory>/<name>`, e.g. `CounterFactory/alice`. If the
+factory has no child under the name, the command fails with
+`Factory CounterFactory has no child named` and the name.
+
+This works for a factory with its own logic (`factory_of` and `Children`) and for one generated
+with `factory=on`: both keep a child under its name. A child named like one of the child's entry
+points can't be called this way, because the name is read as the entry point.
+
+In tests and scripts, `HostEnv::child_address(&factory, name)` returns the same address. It reads
+the state and calls no entry point of the factory.
+
 ### Print-events command
 
 The `print-events` command allows you to print the most recent events emitted by a contract. It is useful for debugging and understanding what is happening in the contract.

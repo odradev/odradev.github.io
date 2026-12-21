@@ -397,6 +397,8 @@ fn counter_factory() {
 }
 ```
 
+The host can also find a child by its name without calling the factory: `env.child_address(&factory.address(), "alice")` returns `Some(address)`, and `None` for a name the factory does not use. It works for the children of a factory generated with `factory=on` too. The [Odra CLI](../tutorials/odra-cli.md#child-command) uses it in its `child` command.
+
 ### Migrating the children
 
 A new version is a new pair of modules with the same storage layout, `CounterV2` with `factory = CounterFactoryV2` and `CounterFactoryV2` with `factory_of = CounterV2` and a `SubModule<Children<CounterV2>>` field in the place of the old one. The migration takes two steps:
